@@ -6,6 +6,11 @@ import { toast } from 'sonner'
 import { useEffect } from 'react'
 import api from '@/lib/api'
 
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent } from '@/components/ui/card'
+
 const schema = z.object({
   firstName: z.string().max(50).optional(),
   lastName: z.string().max(50).optional(),
@@ -47,31 +52,35 @@ export default function ProfilePage() {
     <div className="max-w-md space-y-6">
       <h1 className="text-2xl font-bold">My Profile</h1>
 
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Email</label>
-        <p className="text-sm text-muted-foreground">{session?.user?.email}</p>
-      </div>
+      <Card>
+        <CardContent className="pt-6 space-y-4">
+          <div className="space-y-2">
+            <Label>Email</Label>
+            <p className="text-sm text-muted-foreground">{session?.user?.email}</p>
+          </div>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="space-y-2">
-          <label htmlFor="firstName" className="text-sm font-medium">First Name</label>
-          <input id="firstName" {...register('firstName')} className="w-full rounded-md border px-3 py-2 text-sm" />
-          {errors.firstName && <p className="text-xs text-destructive">{errors.firstName.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="lastName" className="text-sm font-medium">Last Name</label>
-          <input id="lastName" {...register('lastName')} className="w-full rounded-md border px-3 py-2 text-sm" />
-          {errors.lastName && <p className="text-xs text-destructive">{errors.lastName.message}</p>}
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="mobile" className="text-sm font-medium">Mobile</label>
-          <input id="mobile" {...register('mobile')} className="w-full rounded-md border px-3 py-2 text-sm" placeholder="+1234567890" />
-          {errors.mobile && <p className="text-xs text-destructive">{errors.mobile.message}</p>}
-        </div>
-        <button type="submit" disabled={isSubmitting} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-          {isSubmitting ? 'Saving...' : 'Save'}
-        </button>
-      </form>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="firstName">First Name</Label>
+              <Input id="firstName" {...register('firstName')} />
+              {errors.firstName && <p className="text-xs text-destructive">{errors.firstName.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lastName">Last Name</Label>
+              <Input id="lastName" {...register('lastName')} />
+              {errors.lastName && <p className="text-xs text-destructive">{errors.lastName.message}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mobile">Mobile</Label>
+              <Input id="mobile" {...register('mobile')} placeholder="+1234567890" />
+              {errors.mobile && <p className="text-xs text-destructive">{errors.mobile.message}</p>}
+            </div>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? 'Saving...' : 'Save'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   )
 }

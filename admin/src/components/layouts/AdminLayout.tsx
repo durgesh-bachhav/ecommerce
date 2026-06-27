@@ -1,26 +1,39 @@
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useSession, signOut } from '@/lib/auth-client'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import {
+  LayoutDashboard, Package, ShoppingCart, ClipboardList, FolderTree, Tag,
+  Users, Shield, UserCog, Ticket, BarChart3, Image, Settings, LogOut,
+} from 'lucide-react'
+
+import {
+  SidebarProvider, Sidebar, SidebarHeader, SidebarContent,
+  SidebarGroup, SidebarGroupContent, SidebarMenu, SidebarMenuItem,
+  SidebarMenuButton, SidebarTrigger, SidebarInset, SidebarFooter,
+  SidebarSeparator,
+} from '@/components/ui/sidebar'
+import { Button } from '@/components/ui/button'
 
 const navItems = [
-  { label: 'Dashboard', path: '/dashboard', icon: '📊' },
-  { label: 'Products', path: '/products', icon: '📦' },
-  { label: 'Orders', path: '/orders', icon: '🛒' },
-  { label: 'Inventory', path: '/inventory', icon: '📋' },
-  { label: 'Categories', path: '/categories', icon: '📁' },
-  { label: 'Brands', path: '/brands', icon: '🏷️' },
-  { label: 'Customers', path: '/customers', icon: '👥' },
-  { label: 'Roles', path: '/roles', icon: '🔐' },
-  { label: 'Admin Users', path: '/admin-users', icon: '👤' },
-  { label: 'Coupons', path: '/coupons', icon: '🎫' },
-  { label: 'Analytics', path: '/analytics', icon: '📈' },
-  { label: 'Settings', path: '/settings', icon: '⚙️' },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
+  { label: 'Products', path: '/products', icon: Package },
+  { label: 'Orders', path: '/orders', icon: ShoppingCart },
+  { label: 'Inventory', path: '/inventory', icon: ClipboardList },
+  { label: 'Categories', path: '/categories', icon: FolderTree },
+  { label: 'Brands', path: '/brands', icon: Tag },
+  { label: 'Customers', path: '/customers', icon: Users },
+  { label: 'Roles', path: '/roles', icon: Shield },
+  { label: 'Admin Users', path: '/admin-users', icon: UserCog },
+  { label: 'Coupons', path: '/coupons', icon: Ticket },
+  { label: 'Analytics', path: '/analytics', icon: BarChart3 },
+  { label: 'Media', path: '/media', icon: Image },
+  { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
 const roleNavMap: Record<string, string[]> = {
   superAdmin: navItems.map((i) => i.path),
   admin: [
-    '/dashboard', '/products', '/orders',
+    '/dashboard', '/products', '/orders', '/media',
     '/categories', '/brands', '/customers', '/coupons',
   ],
   warehouseStaff: ['/dashboard', '/inventory', '/orders'],
@@ -30,7 +43,7 @@ const roleNavMap: Record<string, string[]> = {
 export default function AdminLayout() {
   const { data: session } = useSession()
   const navigate = useNavigate()
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const location = useLocation()
 
   const visibleNavItems = useMemo(
     () => navItems.filter((i) => roleNavMap[session?.user?.role as string]?.includes(i.path) ?? false),
@@ -43,54 +56,55 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      <aside className={`${sidebarOpen ? 'w-56' : 'w-0'} transition-all duration-200 border-r bg-background overflow-y-auto`}>
-        <div className="p-4 border-b">
-          <h2 className="text-lg font-bold">Admin Panel</h2>
-        </div>
-        <nav className="p-2 space-y-1">
-          {visibleNavItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2 rounded-md text-sm ${
-                  isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'
-                }`
-              }
-            >
-              <span>{item.icon}</span>
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
-      </aside>
-
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-14 border-b flex items-center justify-between px-4">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="text-sm hover:bg-accent px-2 py-1 rounded"
-          >
-            {sidebarOpen ? '◀' : '▶'}
-          </button>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
+    <SidebarProvider defaultOpen={true}>
+      <Sidebar collapsible="icon">
+        <SidebarHeader>
+          <h2 className="text-lg font-bold px-2 truncate group-data-[collapsible=icon]:hidden">Admin</h2>
+        </SidebarHeader>
+        <SidebarSeparator />
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {visibleNavItems.map((item) => (
+                  <SidebarMenuItem key={item.path}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={location.pathname === item.path || location.pathname.startsWith(item.path + '/')}
+                    >
+                      <NavLink to={item.path}>
+                        <item.icon />
+                        <span>{item.label}</span>
+                      </NavLink>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter className="border-t">
+          <div className="flex items-center gap-2 px-2 py-2 group-data-[collapsible=icon]:justify-center">
+            <span className="text-sm text-muted-foreground truncate flex-1 group-data-[collapsible=icon]:hidden">
               {(session?.user as any)?.firstName || session?.user?.email}
             </span>
-            <button
-              onClick={handleLogout}
-              className="text-sm text-destructive hover:underline"
-            >
-              Logout
-            </button>
+            <Button variant="ghost" size="icon-xs" onClick={handleLogout}>
+              <LogOut className="size-3.5" />
+            </Button>
           </div>
+        </SidebarFooter>
+      </Sidebar>
+      <SidebarInset>
+        <header className="h-14 border-b flex items-center gap-2 px-4">
+          <SidebarTrigger />
+          <span className="text-sm text-muted-foreground ml-auto group-data-[collapsible=icon]:hidden">
+            {(session?.user as any)?.firstName || session?.user?.email}
+          </span>
         </header>
-
         <main className="flex-1 overflow-y-auto p-6">
           <Outlet />
         </main>
-      </div>
-    </div>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

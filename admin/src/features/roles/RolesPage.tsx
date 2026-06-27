@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react'
 import api from '@/lib/api'
 import { toast } from 'sonner'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import {
+  Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
+} from '@/components/ui/table'
+import {
+  Collapsible, CollapsibleTrigger, CollapsibleContent,
+} from '@/components/ui/collapsible'
+import {
+  Tooltip, TooltipContent, TooltipTrigger,
+} from '@/components/ui/tooltip'
 import PermissionGate from '@/components/PermissionGate'
 
 interface Role {
@@ -17,109 +30,124 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<Role[]>([])
   const [rolePermissions, setRolePermissions] = useState<Record<string, Record<string, string[]>>>({})
   const [loading, setLoading] = useState(true)
-  const [expandedRole, setExpandedRole] = useState<string | null>(null)
 
   const loadRoles = async () => {
     setLoading(true)
     try {
       const res = await api.get('/roles')
       setRoles(res.data.data || [])
-    } catch {
-      toast.error('Failed to load roles')
-    } finally {
-      setLoading(false)
-    }
+    } catch { toast.error('Failed to load roles') }
+    finally { setLoading(false) }
   }
 
   const loadRolePermissions = async (slug: string) => {
-    if (rolePermissions[slug]) {
-      setExpandedRole(expandedRole === slug ? null : slug)
-      return
-    }
+    if (rolePermissions[slug]) return
     try {
       const res = await api.get(`/roles/${slug}`)
       const data = res.data.data as RoleDetail
       setRolePermissions((prev) => ({ ...prev, [slug]: data.permissions }))
-      setExpandedRole(slug)
-    } catch {
-      toast.error('Failed to load permissions')
-    }
+    } catch { toast.error('Failed to load permissions') }
   }
 
-  useEffect(() => {
-    loadRoles()
-  }, [])
+  useEffect(() => { loadRoles() }, [])
 
   return (
-    <PermissionGate permission="roles:read" fallback={<p className="text-sm text-muted-foreground">You don't have permission to view roles.</p>}>
+    <PermissionGate permission="roles:read" fallback={<p className="text-sm text-muted-foreground">You don't have permission.</p>}>
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">Roles</h1>
+        <h1 className="text-2xl font-bold">Roles & Permissions</h1>
+
+        <div className="rounded-lg border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8"></TableHead>
+                <TableHead>Name</TableHead>
+                <TableHead>Slug</TableHead>
+                <TableHead>Description</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow><TableCell colSpan={4} className="text-center py-8 text-muted-foreground">Loading...</TableCell></TableRow>
+              ) : roles.map((role) => (
+                <CollapsibleRow
+                  key={role.slug}
+                  role={role}
+                  permissions={rolePermissions[role.slug]}
+                  onLoadPermissions={() => loadRolePermissions(role.slug)}
+                />
+              ))}
+            </TableBody>
+          </Table>
         </div>
 
-        {loading ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        ) : (
-          <div className="rounded-md border">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b bg-muted/50">
-                  <th className="text-left px-4 py-3 font-medium">Name</th>
-                  <th className="text-left px-4 py-3 font-medium">Slug</th>
-                  <th className="text-left px-4 py-3 font-medium">Description</th>
-                  <th className="text-right px-4 py-3 font-medium">Permissions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {roles.map((role) => (
-                  <>
-                    <tr key={role.slug} className="border-b hover:bg-muted/50">
-                      <td className="px-4 py-3 font-medium">{role.name}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{role.slug}</td>
-                      <td className="px-4 py-3 text-muted-foreground">{role.description || '—'}</td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => loadRolePermissions(role.slug)}
-                          className="text-xs text-primary hover:underline"
-                        >
-                          {expandedRole === role.slug ? 'Hide' : 'View'}
-                        </button>
-                      </td>
-                    </tr>
-                    {expandedRole === role.slug && rolePermissions[role.slug] && (
-                      <tr key={`${role.slug}-perms`}>
-                        <td colSpan={4} className="px-4 py-3 bg-muted/20">
-                          <div className="space-y-3">
-                            {Object.entries(rolePermissions[role.slug]).length === 0 ? (
-                              <p className="text-sm text-muted-foreground">No permissions assigned</p>
-                            ) : (
-                              Object.entries(rolePermissions[role.slug]).map(([resource, actions]) => (
-                                <div key={resource}>
-                                  <h4 className="text-sm font-medium capitalize mb-1">{resource}</h4>
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {actions.map((action) => (
-                                      <span
-                                        key={`${resource}-${action}`}
-                                        className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary"
-                                      >
-                                        {action}
-                                      </span>
-                                    ))}
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {!loading && roles.length === 0 && (
+          <p className="text-center text-sm text-muted-foreground py-8">No roles found</p>
         )}
       </div>
     </PermissionGate>
+  )
+}
+
+function CollapsibleRow({
+  role,
+  permissions,
+  onLoadPermissions,
+}: {
+  role: Role
+  permissions?: Record<string, string[]>
+  onLoadPermissions: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const hasPermissions = Boolean(permissions && Object.keys(permissions).length > 0)
+
+  return (
+    <Collapsible asChild open={open} onOpenChange={(o) => { setOpen(o); if (o && !permissions) onLoadPermissions() }}>
+      <>
+        <TableRow className={open ? 'border-b-0' : ''}>
+          <TableCell>
+            <CollapsibleTrigger asChild>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon-xs">
+                    {open ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{open ? 'Collapse' : 'Expand'}</TooltipContent>
+              </Tooltip>
+            </CollapsibleTrigger>
+          </TableCell>
+          <TableCell className="font-medium">{role.name}</TableCell>
+          <TableCell className="text-muted-foreground">{role.slug}</TableCell>
+          <TableCell className="text-muted-foreground">{role.description || '—'}</TableCell>
+        </TableRow>
+        <CollapsibleContent asChild>
+          <>
+            <TableRow>
+              <TableCell colSpan={4} className="bg-muted/20 p-4">
+                {!permissions ? (
+                  <p className="text-sm text-muted-foreground">Loading permissions...</p>
+                ) : !hasPermissions ? (
+                  <p className="text-sm text-muted-foreground">No permissions assigned</p>
+                ) : (
+                  <div className="space-y-3">
+                    {Object.entries(permissions).map(([resource, actions]) => (
+                      <div key={resource}>
+                        <h4 className="text-sm font-medium capitalize mb-1.5">{resource}</h4>
+                        <div className="flex flex-wrap gap-1.5">
+                          {actions.map((action) => (
+                            <Badge key={`${resource}-${action}`} variant="secondary">{action}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </TableCell>
+            </TableRow>
+          </>
+        </CollapsibleContent>
+      </>
+    </Collapsible>
   )
 }

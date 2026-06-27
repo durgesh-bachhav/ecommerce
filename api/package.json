@@ -8,6 +8,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "seed": "tsx src/commands/seeders/run-seeders.ts",
+    "seed:categories": "tsx src/commands/seeders/seed-categories.ts",
+    "seed:products": "tsx src/commands/seeders/seed-products.ts",
+    "seed:all": "tsx src/commands/seeders/run-seeders.ts && tsx src/commands/seeders/seed-products.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write ."

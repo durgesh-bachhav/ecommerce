@@ -18,6 +18,19 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
   }
 }
 
+export const optionalAuth = async (req: Request, _res: Response, next: NextFunction) => {
+  try {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) })
+    if (session) {
+      req.user = session.user as typeof req.user
+      req.session = session.session
+    }
+  } catch {
+    // silently continue without authentication
+  }
+  next()
+}
+
 export const requireRole = (...roles: string[]) => {
   return async (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {

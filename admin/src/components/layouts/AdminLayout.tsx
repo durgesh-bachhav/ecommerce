@@ -3,7 +3,7 @@ import { useSession, signOut } from '@/lib/auth-client'
 import { useMemo } from 'react'
 import {
   LayoutDashboard, Package, ShoppingCart, ClipboardList, FolderTree, Tag,
-  Users, Shield, UserCog, Ticket, BarChart3, Image, Settings, LogOut,
+  Users, Shield, UserCog, Ticket, BarChart3, Image, Settings, LogOut, Heart,
 } from 'lucide-react'
 
 import {
@@ -27,17 +27,18 @@ const navItems = [
   { label: 'Coupons', path: '/coupons', icon: Ticket },
   { label: 'Analytics', path: '/analytics', icon: BarChart3 },
   { label: 'Media', path: '/media', icon: Image },
+  { label: 'Wishlist', path: '/wishlist', icon: Heart },
   { label: 'Settings', path: '/settings', icon: Settings },
 ]
 
 const roleNavMap: Record<string, string[]> = {
   superAdmin: navItems.map((i) => i.path),
   admin: [
-    '/dashboard', '/products', '/orders', '/media',
-    '/categories', '/brands', '/customers', '/coupons',
+    '/dashboard', '/products', '/orders', '/inventory',
+    '/categories', '/brands', '/customers', '/coupons', '/wishlist',
   ],
   warehouseStaff: ['/dashboard', '/inventory', '/orders'],
-  support: ['/dashboard', '/orders', '/customers'],
+  support: ['/dashboard', '/orders', '/customers', '/wishlist'],
 }
 
 export default function AdminLayout() {

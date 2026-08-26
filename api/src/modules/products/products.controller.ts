@@ -13,6 +13,46 @@ import {
 } from './products.validation'
 
 class ProductsController {
+  async listPublished(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await productsService.listPublished({
+        page: Math.abs(Number(req.query.page) || 1),
+        perPage: Math.abs(Number(req.query.perPage) || 12),
+        categoryId: req.query.categoryId as string,
+        brandId: req.query.brandId as string,
+        search: req.query.search as string,
+        minPrice: req.query.minPrice ? Number(req.query.minPrice) : undefined,
+        maxPrice: req.query.maxPrice ? Number(req.query.maxPrice) : undefined,
+        sort: req.query.sort as string,
+      })
+      response.sendResponse(res, result)
+    } catch (error: any) {
+      response.buildLogger('error', error)
+      response.sendFailure(res, 'Something went wrong')
+    }
+  }
+
+  async getPublishedBySlug(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await productsService.getPublishedBySlug(req.params.slug)
+      const statusCode = result.status === 'success' ? 200 : 404
+      response.sendResponse(res, result, statusCode)
+    } catch (error: any) {
+      response.buildLogger('error', error)
+      response.sendFailure(res, 'Something went wrong')
+    }
+  }
+
+  async getRelated(req: Request, res: Response): Promise<void> {
+    try {
+      const result = await productsService.getRelated(req.params.slug)
+      response.sendResponse(res, result)
+    } catch (error: any) {
+      response.buildLogger('error', error)
+      response.sendFailure(res, 'Something went wrong')
+    }
+  }
+
   async list(req: Request, res: Response): Promise<void> {
     try {
       const result = await productsService.list({

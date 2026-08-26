@@ -14,6 +14,10 @@ import CategoriesPage from '@/features/categories/CategoriesPage'
 import BrandsPage from '@/features/brands/BrandsPage'
 import ProductsPage from '@/features/products/ProductsPage'
 import ProductFormPage from '@/features/products/ProductFormPage'
+import OrdersPage from '@/features/orders/OrdersPage'
+import OrderDetailPage from '@/features/orders/OrderDetailPage'
+import InventoryPage from '@/features/inventory/InventoryPage'
+import WishlistPage from '@/features/wishlist/WishlistPage'
 
 function App() {
   return (
@@ -32,7 +36,10 @@ function App() {
             <Route path="/products" element={<ProductsPage />} />
             <Route path="/products/new" element={<ProductFormPage />} />
             <Route path="/products/:slug/edit" element={<ProductFormPage />} />
-            <Route path="/orders" element={<div className="text-sm text-muted-foreground">Orders — Coming in Phase 3</div>} />
+            <Route path="/orders" element={<OrdersPage />} />
+            <Route path="/orders/:id" element={<OrderDetailPage />} />
+            <Route path="/inventory" element={<InventoryPage />} />
+            <Route path="/wishlist" element={<WishlistPage />} />
             <Route path="/categories" element={<CategoriesPage />} />
             <Route path="/brands" element={<BrandsPage />} />
             <Route path="/media" element={<div className="text-sm text-muted-foreground">Media Management — Coming in Phase 2b</div>} />

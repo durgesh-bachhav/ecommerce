@@ -11,6 +11,7 @@ declare global {
         avatar?: string
       }
       session?: Session
+      rawBody?: string
     }
   }
 }

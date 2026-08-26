@@ -10,7 +10,8 @@
     "seed": "tsx src/commands/seeders/run-seeders.ts",
     "seed:categories": "tsx src/commands/seeders/seed-categories.ts",
     "seed:products": "tsx src/commands/seeders/seed-products.ts",
-    "seed:all": "tsx src/commands/seeders/run-seeders.ts && tsx src/commands/seeders/seed-products.ts",
+    "seed:all": "tsx src/commands/seeders/run-seeders.ts && tsx src/commands/seeders/seed-products.ts && tsx src/commands/seeders/seed-phase3.ts",
+    "seed:phase3": "tsx src/commands/seeders/seed-phase3.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write ."

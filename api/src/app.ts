@@ -33,7 +33,14 @@ if (env.NODE_ENV === 'development') {
 
 app.all('/api/auth/*splat', toNodeHandler(auth))
 
-app.use(express.json({ limit: '10mb' }))
+app.use(
+  express.json({
+    limit: '10mb',
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf.toString()
+    },
+  })
+)
 app.use(express.urlencoded({ extended: true }))
 
 app.use(routes)

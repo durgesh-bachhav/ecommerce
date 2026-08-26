@@ -26,7 +26,7 @@ export const forgotPasswordLimiter = rateLimit({
 
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 1000,
   message: { status: 'failure', message: 'Too many requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false,

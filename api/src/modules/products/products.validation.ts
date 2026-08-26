@@ -31,6 +31,7 @@ export const createVariantSchema = z.object({
   comparePrice: z.number().min(0).optional(),
   costPrice: z.number().min(0).optional(),
   weight: z.number().min(0).optional(),
+  stock: z.number().int().min(0),
   isDefault: z.boolean().optional(),
   status: z.enum(['active', 'inactive']).optional(),
 })
@@ -42,6 +43,7 @@ export const updateVariantSchema = z.object({
   comparePrice: z.number().min(0).optional(),
   costPrice: z.number().min(0).optional(),
   weight: z.number().min(0).optional(),
+  stock: z.number().int().min(0).optional(),
   isDefault: z.boolean().optional(),
   status: z.enum(['active', 'inactive']).optional(),
 })

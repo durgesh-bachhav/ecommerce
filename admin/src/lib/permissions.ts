@@ -15,6 +15,7 @@ export const rolePermissions: Record<string, string[]> = {
     'settings:read', 'settings:update',
     'user:create', 'user:list', 'user:get', 'user:update', 'user:set-role', 'user:ban', 'user:delete',
     'roles:create', 'roles:read', 'roles:update', 'roles:delete',
+    'wishlist:create', 'wishlist:read', 'wishlist:delete',
   ],
   admin: [
     'products:create', 'products:read', 'products:update', 'products:delete',
@@ -32,6 +33,7 @@ export const rolePermissions: Record<string, string[]> = {
     'settings:read', 'settings:update',
     'user:list', 'user:get',
     'roles:read',
+    'wishlist:read',
   ],
   warehouseStaff: [
     'inventory:create', 'inventory:read', 'inventory:update', 'inventory:delete',
@@ -41,10 +43,12 @@ export const rolePermissions: Record<string, string[]> = {
     'orders:read',
     'customers:read',
     'reviews:read',
+    'wishlist:read',
   ],
   customer: [
     'products:read',
     'orders:create', 'orders:read',
+    'wishlist:create', 'wishlist:read', 'wishlist:delete',
     'settings:read', 'settings:update',
   ],
 }

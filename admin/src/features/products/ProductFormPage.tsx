@@ -108,10 +108,10 @@ export default function ProductFormPage() {
   const [loadingVariants, setLoadingVariants] = useState(false)
   const [showVariants, setShowVariants] = useState(true)
   const [showCreateVariant, setShowCreateVariant] = useState(false)
-  const [createVariantForm, setCreateVariantForm] = useState({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', isDefault: false, status: 'active', optionValueIds: [] as string[] })
+  const [createVariantForm, setCreateVariantForm] = useState({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', stock: '', isDefault: false, status: 'active', optionValueIds: [] as string[] })
   const [creatingVariant, setCreatingVariant] = useState(false)
   const [editVariantTarget, setEditVariantTarget] = useState<Variant | null>(null)
-  const [editVariantForm, setEditVariantForm] = useState({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', isDefault: false, status: 'active', optionValueIds: [] as string[] })
+  const [editVariantForm, setEditVariantForm] = useState({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', stock: '', isDefault: false, status: 'active', optionValueIds: [] as string[] })
   const [savingVariant, setSavingVariant] = useState(false)
   const [deleteVariantTarget, setDeleteVariantTarget] = useState<Variant | null>(null)
   const [deletingVariant, setDeletingVariant] = useState(false)
@@ -352,13 +352,14 @@ export default function ProductFormPage() {
         comparePrice: createVariantForm.comparePrice ? Number(createVariantForm.comparePrice) : undefined,
         costPrice: createVariantForm.costPrice ? Number(createVariantForm.costPrice) : undefined,
         weight: createVariantForm.weight ? Number(createVariantForm.weight) : undefined,
+        stock: Number(createVariantForm.stock),
         isDefault: createVariantForm.isDefault,
         status: createVariantForm.status,
         optionValueIds: createVariantForm.optionValueIds,
       })
       toast.success('Variant created')
       setShowCreateVariant(false)
-      setCreateVariantForm({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', isDefault: false, status: 'active', optionValueIds: [] })
+      setCreateVariantForm({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', stock: '', isDefault: false, status: 'active', optionValueIds: [] })
       loadVariants()
     } catch { toast.error('Failed to create variant') }
     finally { setCreatingVariant(false) }
@@ -374,6 +375,7 @@ export default function ProductFormPage() {
         comparePrice: editVariantForm.comparePrice ? Number(editVariantForm.comparePrice) : undefined,
         costPrice: editVariantForm.costPrice ? Number(editVariantForm.costPrice) : undefined,
         weight: editVariantForm.weight ? Number(editVariantForm.weight) : undefined,
+        stock: editVariantForm.stock ? Number(editVariantForm.stock) : undefined,
         isDefault: editVariantForm.isDefault,
         status: editVariantForm.status,
         optionValueIds: editVariantForm.optionValueIds,
@@ -912,7 +914,7 @@ export default function ProductFormPage() {
         </Dialog>
 
         {/* ---- Create Variant Dialog ---- */}
-        <Dialog open={showCreateVariant} onOpenChange={(o) => { if (!o) { setShowCreateVariant(false); setCreateVariantForm({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', isDefault: false, status: 'active', optionValueIds: [] }) } }}>
+        <Dialog open={showCreateVariant} onOpenChange={(o) => { if (!o) { setShowCreateVariant(false); setCreateVariantForm({ sku: '', price: '', comparePrice: '', costPrice: '', weight: '', stock: '', isDefault: false, status: 'active', optionValueIds: [] }) } }}>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Add Variant</DialogTitle>
@@ -962,6 +964,10 @@ export default function ProductFormPage() {
                 <div className="space-y-1.5">
                   <Label>Weight</Label>
                   <Input type="number" min="0" step="0.1" value={createVariantForm.weight} onChange={(e) => setCreateVariantForm({ ...createVariantForm, weight: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Stock Quantity *</Label>
+                  <Input type="number" min="0" step="1" value={createVariantForm.stock} onChange={(e) => setCreateVariantForm({ ...createVariantForm, stock: e.target.value })} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Status</Label>
@@ -1052,6 +1058,10 @@ export default function ProductFormPage() {
                 <div className="space-y-1.5">
                   <Label>Weight</Label>
                   <Input type="number" min="0" step="0.1" value={editVariantForm.weight} onChange={(e) => setEditVariantForm({ ...editVariantForm, weight: e.target.value })} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Stock Quantity</Label>
+                  <Input type="number" min="0" step="1" value={editVariantForm.stock} onChange={(e) => setEditVariantForm({ ...editVariantForm, stock: e.target.value })} />
                 </div>
                 <div className="space-y-1.5">
                   <Label>Status</Label>

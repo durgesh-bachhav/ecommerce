@@ -1,6 +1,5 @@
 'use client'
 
-import { forgetPassword } from '@/lib/auth-client'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -22,6 +21,8 @@ export default function ForgotPasswordPage() {
   })
 
   const onSubmit = async (data: FormData) => {
+    const { authClient } = await import('@/lib/auth-client')
+    const forgetPassword = (authClient as any).forgetPassword as (opts: { email: string; redirectTo: string }) => Promise<{ error?: { message?: string } }>
     const { error } = await forgetPassword({
       email: data.email,
       redirectTo: `${window.location.origin}/reset-password`,

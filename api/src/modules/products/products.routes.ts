@@ -3,6 +3,7 @@ import productsController from './products.controller'
 import { authMiddleware, requirePermission } from '@/shared/middlewares/auth.middleware'
 
 const adminRouter = Router()
+const customerRouter = Router()
 
 adminRouter.get('/', authMiddleware, requirePermission('products:read'), productsController.list.bind(productsController))
 adminRouter.get('/:slug', authMiddleware, requirePermission('products:read'), productsController.getBySlug.bind(productsController))
@@ -25,4 +26,8 @@ adminRouter.post('/:slug/media', authMiddleware, requirePermission('products:upd
 adminRouter.put('/:slug/media/:mediaId', authMiddleware, requirePermission('products:update'), productsController.updateMedia.bind(productsController))
 adminRouter.delete('/:slug/media/:mediaId', authMiddleware, requirePermission('products:update'), productsController.removeMedia.bind(productsController))
 
-export default { admin: adminRouter }
+customerRouter.get('/', productsController.listPublished.bind(productsController))
+customerRouter.get('/:slug', productsController.getPublishedBySlug.bind(productsController))
+customerRouter.get('/:slug/related', productsController.getRelated.bind(productsController))
+
+export default { admin: adminRouter, customer: customerRouter }

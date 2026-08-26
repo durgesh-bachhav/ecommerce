@@ -6,10 +6,178 @@ import ProductOptionValue from './models/ProductOptionValue'
 import ProductVariant from './models/ProductVariant'
 import ProductMedia from './models/ProductMedia'
 import Brand from './models/Brand'
+import Inventory from '@/modules/inventory/models/Inventory'
 import response from '@/shared/utils/response'
 import type { ApiResponse } from '@/shared/utils/response'
 
 class ProductsService {
+  async listPublished(query: {
+    page?: number
+    perPage?: number
+    categoryId?: string
+    brandId?: string
+    search?: string
+    minPrice?: number
+    maxPrice?: number
+    sort?: string
+  }): Promise<ApiResponse> {
+    try {
+      const page = Math.abs(query.page || 1)
+      const limit = Math.abs(query.perPage || 12)
+      const skip = (page - 1) * limit
+
+      const filter: Record<string, any> = { status: 'published' }
+
+      if (query.brandId) filter.brandId = query.brandId
+      if (query.search) filter.$text = { $search: query.search }
+
+      if (query.categoryId) {
+        const productIds = await ProductCategory.find({ categoryId: query.categoryId }).distinct('productId')
+        filter._id = { $in: productIds }
+      }
+
+      if (query.minPrice || query.maxPrice) {
+        const variantFilter: Record<string, any> = { status: 'active' }
+        if (query.minPrice) variantFilter.price = { $gte: query.minPrice }
+        if (query.maxPrice) variantFilter.price = { ...variantFilter.price, $lte: query.maxPrice }
+        const matchingVariants = await ProductVariant.find(variantFilter).distinct('productId')
+        filter._id = { $in: matchingVariants }
+      }
+
+      let sortOption: Record<string, any> = { createdAt: -1 }
+      if (query.sort === 'price_asc') sortOption = { defaultPrice: 1 }
+      else if (query.sort === 'price_desc') sortOption = { defaultPrice: -1 }
+      else if (query.sort === 'name_asc') sortOption = { name: 1 }
+      else if (query.sort === 'name_desc') sortOption = { name: -1 }
+      else if (query.sort === 'newest') sortOption = { createdAt: -1 }
+
+      const [products, total] = await Promise.all([
+        Product.find(filter)
+          .populate('brandId', 'name slug logo')
+          .lean(),
+        Product.countDocuments(filter),
+      ])
+
+      const records = await Promise.all(
+        products.map(async (p) => {
+          const categories = await ProductCategory.find({ productId: p._id })
+            .populate('categoryId', 'name slug')
+            .lean()
+          const variants = await ProductVariant.find({ productId: p._id, status: 'active' }).lean()
+          const primaryMedia = await ProductMedia.findOne({ productId: p._id, isPrimary: true }).lean()
+          return {
+            ...p,
+            categories: categories.map((c) => (c.categoryId as any)),
+            variantCount: variants.length,
+            defaultPrice: variants.find((v) => v.isDefault)?.price || variants[0]?.price,
+            comparePrice: variants.find((v) => v.isDefault)?.comparePrice || variants[0]?.comparePrice,
+            thumbnail: primaryMedia?.url || null,
+          }
+        })
+      )
+
+      records.sort((a: any, b: any) => {
+        if (query.sort === 'price_asc') return (a.defaultPrice || 0) - (b.defaultPrice || 0)
+        if (query.sort === 'price_desc') return (b.defaultPrice || 0) - (a.defaultPrice || 0)
+        if (query.sort === 'name_asc') return (a.name || '').localeCompare(b.name || '')
+        if (query.sort === 'name_desc') return (b.name || '').localeCompare(a.name || '')
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      })
+
+      return response.buildSuccess('Products fetched successfully', {
+        records,
+        total,
+        page,
+        perPage: limit,
+        totalPages: Math.ceil(total / limit),
+      })
+    } catch (error) {
+      response.buildLogger('error', { message: 'Error fetching products', error })
+      return response.buildFailure('Failed to fetch products')
+    }
+  }
+
+  async getRelated(slug: string, limit = 4): Promise<ApiResponse> {
+    try {
+      const product = await Product.findOne({ slug }).lean()
+      if (!product) return response.buildFailure('Product not found')
+
+      const categories = await ProductCategory.find({ productId: product._id }).distinct('categoryId')
+
+      const relatedProducts = await ProductCategory.aggregate([
+        { $match: { categoryId: { $in: categories }, productId: { $ne: product._id } } },
+        { $group: { _id: '$productId', count: { $sum: 1 } } },
+        { $sort: { count: -1 } },
+        { $limit: limit },
+      ])
+
+      const ids = relatedProducts.map((r) => r._id)
+      const products = await Product.find({ _id: { $in: ids }, status: 'published' })
+        .populate('brandId', 'name slug logo')
+        .lean()
+
+      const records = await Promise.all(
+        products.map(async (p) => {
+          const variants = await ProductVariant.find({ productId: p._id, status: 'active' }).lean()
+          const primaryMedia = await ProductMedia.findOne({ productId: p._id, isPrimary: true }).lean()
+          return {
+            ...p,
+            defaultPrice: variants.find((v) => v.isDefault)?.price || variants[0]?.price,
+            thumbnail: primaryMedia?.url || null,
+          }
+        })
+      )
+
+      return response.buildSuccess('Related products fetched successfully', records)
+    } catch (error) {
+      response.buildLogger('error', { message: 'Error fetching related products', error })
+      return response.buildFailure('Failed to fetch related products')
+    }
+  }
+
+  async getPublishedBySlug(slug: string): Promise<ApiResponse> {
+    try {
+      const product = await Product.findOne({ slug, status: 'published' }).populate('brandId', 'name slug logo').lean()
+      if (!product) return response.buildFailure('Product not found')
+
+      const [categories, options, variants, media] = await Promise.all([
+        ProductCategory.find({ productId: product._id }).populate('categoryId', 'name slug').lean(),
+        ProductOption.find({ productId: product._id }).sort({ position: 1 }).lean(),
+        ProductVariant.find({ productId: product._id, status: 'active' }).lean(),
+        ProductMedia.find({ productId: product._id }).sort({ sortOrder: 1 }).lean(),
+      ])
+
+      const optionsWithValues = await Promise.all(
+        options.map(async (opt) => {
+          const values = await ProductOptionValue.find({ optionId: opt._id }).sort({ position: 1 }).lean()
+          return { ...opt, values }
+        })
+      )
+
+      const variantsWithStock = await Promise.all(
+        variants.map(async (v) => {
+          const inventory = await Inventory.findOne({ variantId: v._id }).lean()
+          return {
+            ...v,
+            stock: inventory ? inventory.quantity : 0,
+            lowStockThreshold: inventory?.lowStockThreshold || 5,
+          }
+        })
+      )
+
+      return response.buildSuccess('Product fetched successfully', {
+        ...product,
+        categories: categories.map((c) => (c.categoryId as any)),
+        options: optionsWithValues,
+        variants: variantsWithStock,
+        media,
+      })
+    } catch (error) {
+      response.buildLogger('error', { message: 'Error fetching product', error })
+      return response.buildFailure('Failed to fetch product')
+    }
+  }
+
   async list(query: {
     page?: number
     perPage?: number
@@ -329,6 +497,7 @@ class ProductsService {
       comparePrice?: number
       costPrice?: number
       weight?: number
+      stock: number
       isDefault?: boolean
       status?: string
     }
@@ -339,10 +508,18 @@ class ProductsService {
     const existing = await ProductVariant.findOne({ sku: data.sku })
     if (existing) return response.buildFailure('A variant with this SKU already exists')
 
+    const { stock, ...variantData } = data
+
     const variant = await ProductVariant.create({
       productId: product._id,
-      ...data,
+      ...variantData,
       optionValueIds: data.optionValueIds || [],
+    })
+
+    await Inventory.create({
+      variantId: variant._id,
+      sku: variant.sku,
+      quantity: stock,
     })
 
     if (data.isDefault) {
@@ -365,6 +542,7 @@ class ProductsService {
       comparePrice?: number
       costPrice?: number
       weight?: number
+      stock?: number
       isDefault?: boolean
       status?: string
     }
@@ -374,13 +552,23 @@ class ProductsService {
       if (existing) return response.buildFailure('A variant with this SKU already exists')
     }
 
-    const updateData: Record<string, any> = { ...data }
+    const { stock, ...variantData } = data
+
+    const updateData: Record<string, any> = { ...variantData }
     if (updateData.optionValueIds !== undefined) {
       updateData.optionValueIds = updateData.optionValueIds || []
     }
 
     const updated = await ProductVariant.findByIdAndUpdate(variantId, updateData, { new: true })
     if (!updated) return response.buildFailure('Variant not found')
+
+    if (stock !== undefined) {
+      await Inventory.findOneAndUpdate(
+        { variantId },
+        { $set: { quantity: stock, sku: updated.sku } },
+        { upsert: true }
+      )
+    }
 
     if (data.isDefault) {
       await ProductVariant.updateMany(
@@ -400,6 +588,7 @@ class ProductsService {
     await Promise.all([
       ProductVariant.findByIdAndDelete(variantId),
       ProductMedia.deleteMany({ variantId }),
+      Inventory.deleteOne({ variantId }),
     ])
     return response.buildSuccess('Variant deleted successfully')
   }
